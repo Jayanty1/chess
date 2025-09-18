@@ -1,346 +1,289 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Chess with Simple AI</title>
-    <style>
-      :root {
-        --light: #f0d9b5;
-        --dark: #b58863;
-        --hl: #9fc5e8;
-        --cap: #e68a87;
-      }
-      body {
-        font-family: sans-serif;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 20px;
-      }
-      #board {
-        display: grid;
-        grid-template-columns: repeat(8, 64px);
-        grid-template-rows: repeat(8, 64px);
-        border: 4px solid #444;
-      }
-      .cell {
-        width: 64px;
-        height: 64px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 36px;
-        cursor: pointer;
-        user-select: none;
-      }
-      .light {
-        background: var(--light);
-      }
-      .dark {
-        background: var(--dark);
-      }
-      .selected {
-        outline: 3px solid #2a9df4;
-      }
-      .move {
-        background: var(--hl) !important;
-      }
-      .capture {
-        background: var(--cap) !important;
-      }
-      #info {
-        margin-top: 12px;
-      }
-      button {
-        margin-left: 8px;
-        padding: 5px 10px;
-        border-radius: 6px;
-      }
-    </style>
-  </head>
-  <body>
-    <h2>Chess</h2>
-    <div id="board"></div>
-    <div id="info">
-      Turn: <span id="turn">White</span>
-      <button id="reset">Reset</button>
-      <span id="msg"></span>
-    </div>
+<head>
+<meta charset="utf-8">
+<title>Responsive Chess with AI</title>
+<style>
+  :root {
+    --light: #f0d9b5;
+    --dark: #b58863;
+    --hl: #9fc5e8;
+    --cap: #e68a87;
+  }
+  body {
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  h2 { margin-bottom: 12px; }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(8, 64px);
+    grid-template-rows: repeat(8, 64px);
+    border: 4px solid #444;
+  }
+  .cell {
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .light { background: var(--light); }
+  .dark  { background: var(--dark); }
+  .selected { outline: 3px solid #2a9df4; }
+  .move { background: var(--hl)!important; }
+  .capture { background: var(--cap)!important; }
+  #info { margin-top: 12px; }
+  button { margin-left: 8px; padding: 5px 10px; border-radius: 6px; }
 
-    <script>
-      let board = [],
-        turn = "w",
-        selected = null,
-        legalMoves = [],
-        gameOver = false;
-      const boardEl = document.getElementById("board");
-      const turnEl = document.getElementById("turn");
-      const msg = document.getElementById("msg");
+  /* === Responsive board & cells === */
 
-      const U = {
-        K: "♔",
-        Q: "♕",
-        R: "♖",
-        B: "♗",
-        N: "♘",
-        P: "♙",
-        k: "♚",
-        q: "♛",
-        r: "♜",
-        b: "♝",
-        n: "♞",
-        p: "♟",
-      };
+  /* Tablets */
+  @media (max-width: 991px) and (min-width: 601px) {
+    #board {
+      grid-template-columns: repeat(8, 50px);
+      grid-template-rows: repeat(8, 50px);
+    }
+    .cell {
+      width: 50px;
+      height: 50px;
+      font-size: 28px;
+    }
+  }
 
-      function resetBoard() {
-        const start = [
-          ["r", "n", "b", "q", "k", "b", "n", "r"],
-          ["p", "p", "p", "p", "p", "p", "p", "p"],
-          ["", "", "", "", "", "", "", ""],
-          ["", "", "", "", "", "", "", ""],
-          ["", "", "", "", "", "", "", ""],
-          ["", "", "", "", "", "", "", ""],
-          ["P", "P", "P", "P", "P", "P", "P", "P"],
-          ["R", "N", "B", "Q", "K", "B", "N", "R"],
-        ];
-        board = start.map((r) => r.slice());
-        turn = "w";
-        selected = null;
-        legalMoves = [];
-        gameOver = false;
-        setMsg("");
-        render();
+  /* Mobile */
+  @media (max-width: 600px) {
+    #board {
+      grid-template-columns: repeat(8, 38px);
+      grid-template-rows: repeat(8, 38px);
+    }
+    .cell {
+      width: 38px;
+      height: 38px;
+      font-size: 22px;
+    }
+    body { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<h2>Chess vs Random AI</h2>
+<div id="board"></div>
+<div id="info">
+  Turn: <span id="turn">White</span>
+  <button id="reset">Reset</button>
+  <span id="msg"></span>
+</div>
+
+<script>
+let board=[], turn='w', selected=null, legalMoves=[], gameOver=false;
+const boardEl=document.getElementById('board');
+const turnEl=document.getElementById('turn');
+const msg=document.getElementById('msg');
+
+const U={
+ K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',
+ k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'
+};
+
+// ========== Init ==========
+function resetBoard(){
+  const start=[
+    ['r','n','b','q','k','b','n','r'],
+    ['p','p','p','p','p','p','p','p'],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['P','P','P','P','P','P','P','P'],
+    ['R','N','B','Q','K','B','N','R']
+  ];
+  board=start.map(r=>r.slice());
+  turn='w'; selected=null; legalMoves=[]; gameOver=false;
+  setMsg(''); render();
+}
+function setMsg(t){msg.textContent=t;}
+
+// ========== Rendering ==========
+function render(){
+  boardEl.innerHTML='';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const isL=(r+c)%2==0;
+    const div=document.createElement('div');
+    div.className='cell '+(isL?'light':'dark');
+    if(board[r][c]) div.textContent=U[board[r][c]];
+    if(selected&&selected.r==r&&selected.c==c) div.classList.add('selected');
+    const mv=legalMoves.find(m=>m.r==r&&m.c==c);
+    if(mv) div.classList.add(mv.capture?'capture':'move');
+    div.onclick=()=>onClick(r,c);
+    boardEl.appendChild(div);
+  }
+  turnEl.textContent=turn=='w'?'White':'Black';
+}
+
+// ========== Utils ==========
+function inside(r,c){return r>=0&&r<8&&c>=0&&c<8;}
+function color(p){return p==p.toUpperCase()?'w':'b';}
+
+// ========== Move generation ==========
+function generateMoves(r,c,b=board,allowKing=false){
+  const p=b[r][c]; if(!p) return [];
+  const col=color(p), moves=[];
+  const add=(rr,cc)=>{
+    if(!inside(rr,cc))return false;
+    const occ=b[rr][cc];
+    if(!occ){moves.push({r:rr,c:cc});return true;}
+    if(color(occ)!=col){
+      if(allowKing||occ.toLowerCase()!='k') moves.push({r:rr,c:cc,capture:true});
+    }
+    return false;
+  };
+  const t=p.toLowerCase();
+  if(t=='p'){ // pawn
+    const d=col=='w'?-1:1, start=col=='w'?6:1;
+    if(inside(r+d,c)&&!b[r+d][c]){
+      moves.push({r:r+d,c:c});
+      if(r==start&&!b[r+2*d][c]) moves.push({r:r+2*d,c:c});
+    }
+    for(const dc of[-1,1]){
+      const rr=r+d,cc=c+dc;
+      if(inside(rr,cc)&&b[rr][cc]&&color(b[rr][cc])!=col)
+        moves.push({r:rr,c:cc,capture:true});
+    }
+    return moves;
+  }
+  if(t=='n'){
+    for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+      const rr=r+dr,cc=c+dc;
+      if(inside(rr,cc)&&(!b[rr][cc]||color(b[rr][cc])!=col))
+        moves.push({r:rr,c:cc,capture:!!b[rr][cc]});
+    }
+    return moves;
+  }
+  if('brq'.includes(t)){
+    const dirs=[];
+    if('bq'.includes(t)) dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+    if('rq'.includes(t)) dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+    for(const[dr,dc] of dirs){
+      let rr=r+dr,cc=c+dc;
+      while(inside(rr,cc)){
+        if(!add(rr,cc)) break;
+        rr+=dr;cc+=dc;
       }
-      function setMsg(t) {
-        msg.textContent = t;
+    }
+    return moves;
+  }
+  if(t=='k'){
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      if(dr||dc){
+        const rr=r+dr,cc=c+dc;
+        if(inside(rr,cc)&&(!b[rr][cc]||color(b[rr][cc])!=col))
+          moves.push({r:rr,c:cc,capture:!!b[rr][cc]});
       }
+    }
+    return moves;
+  }
+  return moves;
+}
 
-      function render() {
-        boardEl.innerHTML = "";
-        for (let r = 0; r < 8; r++)
-          for (let c = 0; c < 8; c++) {
-            const isL = (r + c) % 2 == 0;
-            const div = document.createElement("div");
-            div.className = "cell " + (isL ? "light" : "dark");
-            if (board[r][c]) div.textContent = U[board[r][c]];
-            if (selected && selected.r == r && selected.c == c)
-              div.classList.add("selected");
-            const mv = legalMoves.find((m) => m.r == r && m.c == c);
-            if (mv) div.classList.add(mv.capture ? "capture" : "move");
-            div.onclick = () => onClick(r, c);
-            boardEl.appendChild(div);
-          }
-        turnEl.textContent = turn == "w" ? "White" : "Black";
+// ========== Check / mate ==========
+function isKingInCheck(col,b=board){
+  let kr=-1,kc=-1;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=b[r][c];
+    if(p&&p.toLowerCase()=='k'&&color(p)==col){kr=r;kc=c;}
+  }
+  if(kr==-1) return false;
+  const enemy=col=='w'?'b':'w';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=b[r][c];
+    if(p&&color(p)==enemy){
+      const atks=generateMoves(r,c,b,true);
+      if(atks.some(m=>m.r==kr&&m.c==kc)) return true;
+    }
+  }
+  return false;
+}
+function hasAnyLegalMove(col){
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=board[r][c];
+    if(p&&color(p)==col){
+      for(const mv of generateMoves(r,c)){
+        const cp=board.map(x=>x.slice());
+        cp[mv.r][mv.c]=cp[r][c]; cp[r][c]='';
+        if(!isKingInCheck(col,cp)) return true;
       }
+    }
+  }
+  return false;
+}
 
-      function inside(r, c) {
-        return r >= 0 && r < 8 && c >= 0 && c < 8;
+// ========== Gameplay ==========
+function onClick(r,c){
+  if(gameOver||turn!='w') return;
+  const piece=board[r][c];
+  if(selected){
+    const mv=legalMoves.find(m=>m.r==r&&m.c==c);
+    if(mv) makeMove(selected.r,selected.c,r,c);
+    selected=null; legalMoves=[]; render(); return;
+  }
+  if(piece&&color(piece)==turn){
+    const raw=generateMoves(r,c);
+    legalMoves=raw.filter(mv=>{
+      const cp=board.map(x=>x.slice());
+      cp[mv.r][mv.c]=cp[r][c]; cp[r][c]='';
+      return !isKingInCheck(turn,cp);
+    });
+    selected={r,c}; render();
+  }
+}
+function makeMove(r1,c1,r2,c2){
+  if(gameOver) return;
+  const moving=board[r1][c1];
+  board[r2][c2]=moving; board[r1][c1]='';
+  if((moving=='P'&&r2==0)||(moving=='p'&&r2==7))
+    board[r2][c2]=moving=='P'?'Q':'q';
+  turn=turn=='w'?'b':'w';
+  postMove();
+}
+function postMove(){
+  const inChk=isKingInCheck(turn);
+  const any=hasAnyLegalMove(turn);
+  if(!any && inChk){setMsg((turn=='w'?'White':'Black')+' is checkmated!'); gameOver=true;}
+  else if(!any){setMsg('Stalemate!'); gameOver=true;}
+  else if(inChk){setMsg((turn=='w'?'White':'Black')+' is in check!');}
+  else setMsg('');
+  render();
+  if(!gameOver && turn=='b') setTimeout(aiMove,400);
+}
+
+// ========== Simple AI ==========
+function aiMove(){
+  const moves=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=board[r][c];
+    if(p&&color(p)=='b'){
+      for(const mv of generateMoves(r,c)){
+        const cp=board.map(x=>x.slice());
+        cp[mv.r][mv.c]=cp[r][c]; cp[r][c]='';
+        if(!isKingInCheck('b',cp))
+          moves.push({from:{r,c},to:mv});
       }
-      function color(p) {
-        return p == p.toUpperCase() ? "w" : "b";
-      }
+    }
+  }
+  if(moves.length==0) return;
+  const choice=moves[Math.floor(Math.random()*moves.length)];
+  makeMove(choice.from.r,choice.from.c,choice.to.r,choice.to.c);
+}
 
-      function generateMoves(r, c, b = board, allowKing = false) {
-        const p = b[r][c];
-        if (!p) return [];
-        const col = color(p),
-          moves = [];
-        const add = (rr, cc, cap = false) => {
-          if (!inside(rr, cc)) return false;
-          const occ = b[rr][cc];
-          if (!occ) {
-            moves.push({ r: rr, c: cc, capture: false });
-            return true;
-          }
-          if (color(occ) != col) {
-            if (allowKing || occ.toLowerCase() != "k")
-              moves.push({ r: rr, c: cc, capture: true });
-          }
-          return false;
-        };
-        const t = p.toLowerCase();
-        if (t == "p") {
-          const d = col == "w" ? -1 : 1,
-            start = col == "w" ? 6 : 1;
-          if (inside(r + d, c) && !b[r + d][c]) {
-            moves.push({ r: r + d, c: c });
-            if (r == start && !b[r + 2 * d][c])
-              moves.push({ r: r + 2 * d, c: c });
-          }
-          for (const dc of [-1, 1]) {
-            const rr = r + d,
-              cc = c + dc;
-            if (inside(rr, cc) && b[rr][cc] && color(b[rr][cc]) != col)
-              moves.push({ r: rr, c: cc, capture: true });
-          }
-          return moves;
-        }
-        if (t == "n") {
-          for (const [dr, dc] of [
-            [-2, -1],
-            [-2, 1],
-            [-1, -2],
-            [-1, 2],
-            [1, -2],
-            [1, 2],
-            [2, -1],
-            [2, 1],
-          ]) {
-            const rr = r + dr,
-              cc = c + dc;
-            if (inside(rr, cc) && (!b[rr][cc] || color(b[rr][cc]) != col))
-              moves.push({ r: rr, c: cc, capture: !!b[rr][cc] });
-          }
-          return moves;
-        }
-        if ("brq".includes(t)) {
-          const dirs = [];
-          if ("bq".includes(t)) dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
-          if ("rq".includes(t)) dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
-          for (const [dr, dc] of dirs) {
-            let rr = r + dr,
-              cc = c + dc;
-            while (inside(rr, cc)) {
-              if (!add(rr, cc)) break;
-              rr += dr;
-              cc += dc;
-            }
-          }
-          return moves;
-        }
-        if (t == "k") {
-          for (let dr = -1; dr <= 1; dr++)
-            for (let dc = -1; dc <= 1; dc++) {
-              if (dr || dc) {
-                const rr = r + dr,
-                  cc = c + dc;
-                if (inside(rr, cc) && (!b[rr][cc] || color(b[rr][cc]) != col))
-                  moves.push({ r: rr, c: cc, capture: !!b[rr][cc] });
-              }
-            }
-          return moves;
-        }
-        return moves;
-      }
-
-      function isKingInCheck(col, b = board) {
-        let kr = -1,
-          kc = -1;
-        for (let r = 0; r < 8; r++)
-          for (let c = 0; c < 8; c++) {
-            const p = b[r][c];
-            if (p && p.toLowerCase() == "k" && color(p) == col) {
-              kr = r;
-              kc = c;
-            }
-          }
-        if (kr == -1) return false;
-        const enemy = col == "w" ? "b" : "w";
-        for (let r = 0; r < 8; r++)
-          for (let c = 0; c < 8; c++) {
-            const p = b[r][c];
-            if (p && color(p) == enemy) {
-              const atks = generateMoves(r, c, b, true);
-              if (atks.some((m) => m.r == kr && m.c == kc)) return true;
-            }
-          }
-        return false;
-      }
-
-      function hasAnyLegalMove(col) {
-        for (let r = 0; r < 8; r++)
-          for (let c = 0; c < 8; c++) {
-            const p = board[r][c];
-            if (p && color(p) == col) {
-              for (const mv of generateMoves(r, c)) {
-                const cp = board.map((x) => x.slice());
-                cp[mv.r][mv.c] = cp[r][c];
-                cp[r][c] = "";
-                if (!isKingInCheck(col, cp)) return true;
-              }
-            }
-          }
-        return false;
-      }
-
-      function onClick(r, c) {
-        if (gameOver || turn != "w") return; // user is white
-        const piece = board[r][c];
-        if (selected) {
-          const mv = legalMoves.find((m) => m.r == r && m.c == c);
-          if (mv) {
-            makeMove(selected.r, selected.c, r, c);
-          }
-          selected = null;
-          legalMoves = [];
-          render();
-          return;
-        }
-        if (piece && color(piece) == turn) {
-          const raw = generateMoves(r, c);
-          legalMoves = raw.filter((mv) => {
-            const cp = board.map((x) => x.slice());
-            cp[mv.r][mv.c] = cp[r][c];
-            cp[r][c] = "";
-            return !isKingInCheck(turn, cp);
-          });
-          selected = { r, c };
-          render();
-        }
-      }
-
-      function makeMove(r1, c1, r2, c2) {
-        if (gameOver) return;
-        const moving = board[r1][c1];
-        board[r2][c2] = moving;
-        board[r1][c1] = "";
-        // promotion
-        if ((moving == "P" && r2 == 0) || (moving == "p" && r2 == 7))
-          board[r2][c2] = moving == "P" ? "Q" : "q";
-        turn = turn == "w" ? "b" : "w";
-        postMove();
-      }
-
-      function postMove() {
-        const inChk = isKingInCheck(turn);
-        const any = hasAnyLegalMove(turn);
-        if (!any && inChk) {
-          setMsg((turn == "w" ? "White" : "Black") + " is checkmated!");
-          gameOver = true;
-        } else if (!any) {
-          setMsg("Stalemate!");
-          gameOver = true;
-        } else if (inChk) {
-          setMsg((turn == "w" ? "White" : "Black") + " is in check!");
-        } else setMsg("");
-        render();
-        if (!gameOver && turn == "b") setTimeout(aiMove, 400);
-      }
-
-      function aiMove() {
-        // gather all legal black moves
-        const moves = [];
-        for (let r = 0; r < 8; r++)
-          for (let c = 0; c < 8; c++) {
-            const p = board[r][c];
-            if (p && color(p) == "b") {
-              for (const mv of generateMoves(r, c)) {
-                const cp = board.map((x) => x.slice());
-                cp[mv.r][mv.c] = cp[r][c];
-                cp[r][c] = "";
-                if (!isKingInCheck("b", cp))
-                  moves.push({ from: { r, c }, to: mv });
-              }
-            }
-          }
-        if (moves.length == 0) return;
-        const choice = moves[Math.floor(Math.random() * moves.length)];
-        makeMove(choice.from.r, choice.from.c, choice.to.r, choice.to.c);
-      }
-
-      document.getElementById("reset").onclick = resetBoard;
-
-      resetBoard();
-    </script>
-  </body>
+document.getElementById('reset').onclick=resetBoard;
+resetBoard();
+</script>
+</body>
 </html>
